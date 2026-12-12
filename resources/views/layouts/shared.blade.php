@@ -13,6 +13,7 @@
     ])
 </head>
 <body>
+    <x-feedback-toast />
     <main class="shared-page-shell">
         @yield('content')
     </main>

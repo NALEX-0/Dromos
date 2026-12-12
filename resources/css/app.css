@@ -133,6 +133,41 @@ body {
   overscroll-behavior-y: none;
 }
 
+.app-toast {
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top));
+    left: 50%;
+    z-index: 1000;
+    width: max-content;
+    min-width: min(420px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    margin: 0;
+    background: #e5f4dd;
+    color: var(--forest);
+    overflow-wrap: anywhere;
+    padding: 16px 22px;
+    border: 1px solid rgba(31, 92, 67, .18);
+    border-radius: 11px;
+    box-shadow: 0 12px 34px rgba(17, 49, 36, .18);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    transform: translateX(-50%);
+    transition: opacity .35s ease, transform .35s ease;
+}
+
+.app-toast.is-error {
+    border-color: rgba(164, 56, 45, .25);
+    background: #fff1ef;
+    color: var(--danger);
+}
+
+.app-toast.is-hiding {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+}
+
 .route-create-page {
   max-width: 100%;
   overflow-x: clip;

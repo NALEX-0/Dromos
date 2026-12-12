@@ -9,9 +9,6 @@
             <h1>Σύνδεση</h1>
             <p>Συνδεθείτε για να σχεδιάσετε και να διαχειριστείτε τις διαδρομές σας.</p>
 
-            @if ($errors->any())
-                <div class="error">{{ $errors->first() }}</div>
-            @endif
 
             <form method="post" action="{{ route('login') }}">
                 @csrf

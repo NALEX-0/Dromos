@@ -21,15 +21,7 @@
                 </div>
             </div>
 
-            @if (session('status'))
-                <div class="shared-toast success" role="status">{{ session('status') }}</div>
-            @endif
 
-            @if ($smsEnabled)
-                @error('notification')
-                    <div class="shared-toast error" role="alert">{{ $message }}</div>
-                @enderror
-            @endif
 
             <div class="mini-summary">
                 <div>
@@ -129,12 +121,6 @@
 
 @push('scripts')
     <script>
-        const sharedToast = document.querySelector('.shared-toast');
-
-        if (sharedToast) {
-            window.setTimeout(() => sharedToast.classList.add('is-hiding'), 3500);
-            window.setTimeout(() => sharedToast.remove(), 3900);
-        }
 
         document.querySelector('#share-dromos-route').addEventListener('click', async (event) => {
             const button = event.currentTarget;

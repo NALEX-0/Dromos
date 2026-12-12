@@ -11,13 +11,7 @@
     @endphp
     <div class="workspace-grid">
         <aside class="workspace-sidebar">
-            @if ($errors->any())
-                <div class="error">{{ $errors->first() }}</div>
-            @endif
 
-            @if (session('status'))
-                <div class="success">{{ session('status') }}</div>
-            @endif
 
             @if (! $plan)
                 <div class="planner-mode-tabs" aria-label="Τύπος διαδρομής">

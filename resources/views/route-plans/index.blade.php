@@ -11,9 +11,6 @@
             </div>
         </header>
 
-        @if (session('status'))
-            <div class="success">{{ session('status') }}</div>
-        @endif
 
         <form method="get" class="history-filters">
             <label>
