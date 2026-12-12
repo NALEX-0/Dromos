@@ -71,7 +71,7 @@
                             'query' => $googleMapsLocation,
                         ], '', '&', PHP_QUERY_RFC3986);
                     @endphp
-                    <article class="ordered-stop shared-ordered-stop" data-stop-id="{{ $stop->id }}">
+                    <article id="stop-{{ $stop->id }}" @class(['ordered-stop shared-ordered-stop', 'is-delivery-complete' => $stop->delivery_status !== null]) data-stop-id="{{ $stop->id }}">
                         <span class="stop-number">{{ $stop->optimized_order }}</span>
                         <div class="stop-copy">
                             <strong>{{ $stop->address }}</strong>
@@ -82,6 +82,9 @@
                                 {{ round($stop->leg_distance_meters / 1000, 1) }} km ·
                                 {{ max(1, round($stop->leg_duration_seconds / 60)) }} min
                             </small>
+                            @if ($stop->delivery_status)
+                                <small class="stop-delivery-status">{{ $stop->delivery_status === 'delivered' ? 'Παραδόθηκε' : 'Δεν παραδόθηκε' }}</small>
+                            @endif
                             <a
                                 href="{{ $stopGoogleMapsUrl }}"
                                 target="_blank"
@@ -101,6 +104,9 @@
                                     </button>
                                 </form>
                             @endif
+                            <button type="button" class="share-stop stop-delivery-button"
+                                data-delivery-action="{{ route('route-plans.shared.stops.delivery.update', [$plan->share_token, $stop]) }}"
+                                aria-haspopup="dialog">Παράδοση</button>
                         </div>
                     </article>
                 @endforeach
@@ -120,6 +126,20 @@
             </div>
         </section>
     </div>
+    <dialog id="stop-delivery-dialog" class="stop-dialog" aria-labelledby="stop-delivery-title">
+        <form method="post">
+            @csrf
+            @method('PATCH')
+            <h2 id="stop-delivery-title">Κατάσταση παράδοσης</h2>
+            <div class="sms-arrival-options">
+                <button class="button" name="delivery_status" value="delivered">Παραδόθηκε</button>
+                <button class="button" name="delivery_status" value="not_delivered">Δεν παραδόθηκε</button>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="dialog-cancel">Ακύρωση</button>
+            </div>
+        </form>
+    </dialog>
     @if ($smsEnabled && \App\Support\SmsMessage::arrivalEnabled())
         <x-sms-arrival-dialog />
     @endif
@@ -127,6 +147,14 @@
 
 @push('scripts')
     <script>
+        const deliveryDialog = document.querySelector('#stop-delivery-dialog');
+        document.querySelectorAll('[data-delivery-action]').forEach((button) => {
+            button.addEventListener('click', () => {
+                deliveryDialog.querySelector('form').action = button.dataset.deliveryAction;
+                deliveryDialog.showModal();
+            });
+        });
+        deliveryDialog.querySelector('.dialog-cancel').addEventListener('click', () => deliveryDialog.close());
 
         document.querySelector('#share-dromos-route').addEventListener('click', async (event) => {
             const button = event.currentTarget;

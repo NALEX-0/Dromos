@@ -68,6 +68,26 @@
     font-size: 12px;
 }
 
+.shared-route .shared-ordered-stop.is-delivery-complete {
+    background: #eeefec;
+    border-radius: 8px;
+}
+
+.shared-route .is-delivery-complete .stop-copy strong {
+    color: var(--muted);
+}
+
+.shared-route .stop-delivery-status {
+    margin-top: 3px;
+    font-weight: 700;
+}
+
+.shared-route .stop-delivery-button {
+    margin-inline-start: 5px;
+    border: 0;
+    cursor: pointer;
+}
+
 .shared-route .share-stop,
 .stop-actions .share-stop {
     display: inline-flex;

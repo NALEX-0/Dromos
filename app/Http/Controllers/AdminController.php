@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ApiRequestLog;
 use App\Models\RoutePlan;
+use App\Models\Stop;
 use App\Models\StopNotification;
 use App\Models\User;
 use App\Support\SmsMessage;
@@ -14,21 +15,26 @@ class AdminController extends Controller
     public function dashboard()
     {
         $smsEnabled = (bool) config('services.sms.enabled');
-        $smsByDay = $smsEnabled
-            ? StopNotification::query()
-                ->where('created_at', '>=', now()->subDays(6)->startOfDay())
-                ->selectRaw('DATE(created_at) as day, COUNT(*) as total')
-                ->groupBy('day')
-                ->orderBy('day')
-                ->pluck('total', 'day')
-            : collect();
-
-        $days = collect(range(6, 0))->map(function ($daysAgo) use ($smsByDay) {
-            $date = now()->subDays($daysAgo);
+        $today = now('Europe/Athens')->startOfDay();
+        $deliveryByDay = collect(range(6, 0))->map(function ($daysAgo) use ($today) {
+            $date = $today->copy()->subDays($daysAgo);
+            $counts = Stop::query()
+                ->where('type', 'visit')
+                ->where('created_at', '>=', $date->copy()->utc())
+                ->where('created_at', '<', $date->copy()->addDay()->utc())
+                ->selectRaw('delivery_status, COUNT(*) AS total')
+                ->groupBy('delivery_status')
+                ->pluck('total', 'delivery_status');
+            $total = (int) $counts->sum();
+            $delivered = (int) $counts->get('delivered', 0);
+            $notDelivered = (int) $counts->get('not_delivered', 0);
 
             return [
                 'label' => $date->format('d/m'),
-                'total' => (int) ($smsByDay[$date->format('Y-m-d')] ?? 0),
+                'total' => $total,
+                'delivered' => $delivered,
+                'notDelivered' => $notDelivered,
+                'unmarked' => $total - $delivered - $notDelivered,
             ];
         });
 
@@ -39,8 +45,7 @@ class AdminController extends Controller
             'smsToday' => $smsEnabled ? StopNotification::whereDate('created_at', today())->count() : 0,
             'smsAccepted' => $smsEnabled ? StopNotification::whereIn('status', ['accepted', 'delivered'])->count() : 0,
             'smsFailed' => $smsEnabled ? StopNotification::where('status', 'failed')->count() : 0,
-            'smsByDay' => $days,
-            'maximumSms' => max(1, $days->max('total')),
+            'deliveryByDay' => $deliveryByDay,
             'googleCallsToday' => ApiRequestLog::whereDate('requested_at', today())->where('cache_hit', false)->count(),
             'googleFailuresToday' => ApiRequestLog::whereDate('requested_at', today())->where('status', 'failed')->count(),
             'googleAverageMsToday' => (int) round(ApiRequestLog::whereDate('requested_at', today())->where('cache_hit', false)->avg('duration_ms') ?? 0),

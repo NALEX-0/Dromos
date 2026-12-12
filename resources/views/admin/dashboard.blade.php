@@ -30,26 +30,47 @@
             @endif
         </div>
 
-        @if ($smsEnabled)
         <section class="admin-panel">
             <div class="admin-panel-heading">
                 <div>
                     <span class="eyebrow">Τελευταίες 7 ημέρες</span>
-                    <h2>Αποστολές SMS ανά ημέρα</h2>
+                    <h2>Παραδόσεις ανά ημέρα</h2>
                 </div>
-                <a href="{{ route('admin.sms') }}">Προβολή αρχείου</a>
             </div>
 
-            <div class="sms-chart" aria-label="Γράφημα SMS ανά ημέρα">
-                @foreach ($smsByDay as $day)
-                    <div class="sms-chart-column">
-                        <span>{{ $day['total'] }}</span>
-                        <div style="--bar-height: {{ max(4, ($day['total'] / $maximumSms) * 100) }}%"></div>
-                        <small>{{ $day['label'] }}</small>
-                    </div>
+            @php
+                $chartMax = max(1, $deliveryByDay->max('delivered'), $deliveryByDay->max('notDelivered'), $deliveryByDay->max('unmarked'));
+                $outcomes = [
+                    'delivered' => 'Παραδόθηκαν',
+                    'notDelivered' => 'Δεν παραδόθηκαν',
+                    'unmarked' => 'Χωρίς καταχώριση',
+                ];
+            @endphp
+            <ol class="delivery-chart" aria-label="Παραδόσεις τελευταίων 7 ημερών">
+                @foreach ($deliveryByDay as $day)
+                    <li class="delivery-chart-day">
+                        <div class="delivery-chart-track">
+                            <div class="delivery-chart-group">
+                                @foreach ($outcomes as $key => $label)
+                                    @if ($day[$key] > 0)
+                                        <span class="delivery-chart-{{ $key }}" style="height: {{ 100 * $day[$key] / $chartMax }}%" role="img" aria-label="{{ $label }}: {{ $day[$key] }}">
+                                            <strong class="delivery-chart-value">{{ $day[$key] }}</strong>
+                                        </span>
+                                    @else
+                                        <span aria-hidden="true"></span>
+                                    @endif
+                                @endforeach
+                            </div>
+                        </div>
+                        <span>{{ $day['label'] }}</span>
+                    </li>
+                @endforeach
+            </ol>
+            <div class="delivery-chart-counts" aria-label="Υπόμνημα">
+                @foreach ($outcomes as $key => $label)
+                    <span><i class="delivery-chart-{{ $key }}" aria-hidden="true"></i>{{ $label }}</span>
                 @endforeach
             </div>
         </section>
-        @endif
     </div>
 @endsection

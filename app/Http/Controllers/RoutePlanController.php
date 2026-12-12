@@ -137,6 +137,25 @@ class RoutePlanController extends Controller
         ]);
     }
 
+    public function updateSharedStopDelivery(Request $request, string $shareToken, Stop $stop)
+    {
+        $routePlan = RoutePlan::query()
+            ->where('share_token', $shareToken)
+            ->where('status', 'ready')
+            ->firstOrFail();
+
+        abort_unless($stop->route_plan_id === $routePlan->id && $stop->type === 'visit', 404);
+
+        $data = $request->validate([
+            'delivery_status' => ['required', 'in:delivered,not_delivered'],
+        ]);
+
+        $stop->delivery_status = $data['delivery_status'];
+        $stop->save();
+
+        return redirect()->to(route('route-plans.shared', $shareToken).'#stop-'.$stop->id);
+    }
+
     private function smsStatuses(RoutePlan $routePlan)
     {
         abort_unless(config('services.sms.enabled'), 404);
