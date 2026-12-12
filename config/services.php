@@ -9,7 +9,6 @@ return [
     'sms' => [
         'enabled' => env('SMS_FEATURE_ENABLED', false),
         'driver' => env('SMS_DRIVER', 'fake'),
-        'message' => env('SMS_MESSAGE', 'Το όχημά μας πλησιάζει στη διεύθυνσή σας.'),
     ],
     'modulus' => [
         'base_url' => env('MODULUS_BASE_URL', 'https://messaging.modulus.gr'),

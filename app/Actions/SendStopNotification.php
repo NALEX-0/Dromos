@@ -6,13 +6,14 @@ use App\Jobs\SendStopSms;
 use App\Models\Stop;
 use App\Models\StopNotification;
 use App\Models\User;
+use App\Support\SmsMessage;
 use Illuminate\Support\Facades\DB;
 
 final class SendStopNotification
 {
-    public function execute(Stop $stop, User $user): StopNotification
+    public function execute(Stop $stop, User $user, ?int $minutes = null): StopNotification
     {
-        return DB::transaction(function () use ($stop, $user) {
+        return DB::transaction(function () use ($stop, $user, $minutes) {
             Stop::query()->whereKey($stop->id)->lockForUpdate()->firstOrFail();
 
             $recentNotification = $stop->notifications()
@@ -29,7 +30,7 @@ final class SendStopNotification
                 'user_id' => $user->id,
                 'provider' => config('services.sms.driver'),
                 'phone' => $stop->phone,
-                'message' => (string) config('services.sms.message'),
+                'message' => SmsMessage::render($minutes),
                 'status' => 'queued',
             ]);
 

@@ -11,12 +11,6 @@
                 <p>Αποθηκεύστε διαδρομές αναφοράς και επιλέξτε ποιες θα εμφανίζονται κατά τη δημιουργία νέας διαδρομής.</p>
             </div>
 
-            @if ($errors->any())
-                <div class="error">{{ $errors->first() }}</div>
-            @endif
-            @if (session('status'))
-                <div class="success">{{ session('status') }}</div>
-            @endif
 
             <form method="post" action="{{ route('colored-routes.store') }}" class="route-overlay-form colored-route-editor" id="colored-route-form">
                 @csrf

@@ -15,6 +15,9 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::get('/shared/routes/{shareToken}', [RoutePlanController::class, 'shared'])->name('route-plans.shared');
+Route::patch('/shared/routes/{shareToken}/stops/{stop}/delivery', [RoutePlanController::class, 'updateSharedStopDelivery'])
+    ->middleware('throttle:60,1')
+    ->name('route-plans.shared.stops.delivery.update');
 if (config('services.sms.enabled')) {
     Route::post('/webhooks/modulus/delivery-reports/{token}', [ModulusWebhookController::class, 'deliveryReport'])
         ->name('webhooks.modulus.dlr');
@@ -56,6 +59,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/routes', [AdminController::class, 'routes'])->name('routes');
         if (config('services.sms.enabled')) {
             Route::get('/sms', [AdminController::class, 'sms'])->name('sms');
+            Route::get('/sms/message', [AdminController::class, 'editSmsMessage'])->name('sms.message.edit');
+            Route::patch('/sms/message', [AdminController::class, 'updateSmsMessage'])->name('sms.message.update');
         }
         Route::get('/api-usage', [AdminController::class, 'apiUsage'])->name('api-usage');
     });

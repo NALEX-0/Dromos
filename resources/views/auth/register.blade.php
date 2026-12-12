@@ -9,9 +9,6 @@
             <h1>Εγγραφή</h1>
             <p>Δημιουργήστε λογαριασμό για να αποθηκεύετε τις δικές σας διαδρομές.</p>
 
-            @if ($errors->any())
-                <div class="error">{{ $errors->first() }}</div>
-            @endif
 
             <form method="post" action="{{ route('register') }}">
                 @csrf

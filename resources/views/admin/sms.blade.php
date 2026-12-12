@@ -10,7 +10,10 @@
                 <h1>Αρχείο SMS</h1>
                 <p>Κατάσταση και τεχνικές πληροφορίες των ειδοποιήσεων.</p>
             </div>
-            <a class="admin-back" href="{{ route('admin.dashboard') }}">← Πίνακας διαχείρισης</a>
+            <nav class="admin-tabs" aria-label="Ενότητες SMS">
+                <a href="{{ route('admin.sms.message.edit') }}">Μήνυμα SMS</a>
+                <a href="{{ route('admin.dashboard') }}">← Πίνακας διαχείρισης</a>
+            </nav>
         </header>
 
         <form method="get" class="history-filters">
@@ -19,21 +22,32 @@
                 <span>Κατάσταση</span>
                 <select name="status">
                     <option value="">Όλες</option>
-                    @foreach (['queued', 'sending', 'retrying', 'accepted', 'delivered', 'failed'] as $status)
-                        <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>
+                    @foreach ([
+                        'queued' => 'Σε αναμονή',
+                        'sending' => 'Αποστέλλεται',
+                        'retrying' => 'Νέα προσπάθεια',
+                        'accepted' => 'Αποδεκτό από τον πάροχο',
+                        'delivered' => 'Παραδόθηκε',
+                        'failed' => 'Απέτυχε',
+                    ] as $status => $label)
+                        <option value="{{ $status }}" @selected(request('status') === $status)>{{ $label }}</option>
                     @endforeach
                 </select>
+            </label>
+            <label>
+                <span>Ημερομηνία</span>
+                <input type="date" name="date" value="{{ request('date') }}">
             </label>
             <button type="submit">Φιλτράρισμα</button>
         </form>
 
         <div class="admin-table-wrap">
             <table class="admin-table">
-                <thead><tr><th>Χρόνος</th><th>Διαδρομή</th><th>Χρήστης</th><th>Τηλέφωνο</th><th>Κατάσταση</th><th>Provider ID</th><th>Σφάλμα</th></tr></thead>
+                <thead><tr><th>Ημερομηνία</th><th>Διαδρομή</th><th>Χρήστης</th><th>Τηλέφωνο</th><th>Κατάσταση</th><th>Provider ID</th><th>Σφάλμα</th></tr></thead>
                 <tbody>
                     @forelse ($notifications as $notification)
                         <tr>
-                            <td>{{ $notification->created_at->format('d/m/Y H:i:s') }}</td>
+                            <td>{{ $notification->created_at->copy()->setTimezone('Europe/Athens')->format('d/m/Y H:i:s') }}</td>
                             <td>{{ $notification->stop?->routePlan?->name ?: '—' }}</td>
                             <td>{{ $notification->user?->email ?: '—' }}</td>
                             <td>{{ $notification->phone }}</td>

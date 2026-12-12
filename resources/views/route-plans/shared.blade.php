@@ -21,15 +21,7 @@
                 </div>
             </div>
 
-            @if (session('status'))
-                <div class="shared-toast success" role="status">{{ session('status') }}</div>
-            @endif
 
-            @if ($smsEnabled)
-                @error('notification')
-                    <div class="shared-toast error" role="alert">{{ $message }}</div>
-                @enderror
-            @endif
 
             <div class="mini-summary">
                 <div>
@@ -72,21 +64,27 @@
                     @php
                         $googleMapsLocation = $stop->formatted_address ?: $stop->address;
                         $notificationStatus = $smsEnabled ? $stop->latestNotification?->status : null;
-                        $notificationIsActive = $smsEnabled && in_array($notificationStatus, ['queued', 'sending', 'retrying', 'accepted', 'delivered'], true);
+                        $notificationIsPending = in_array($notificationStatus, ['queued', 'sending', 'retrying'], true);
+                        $notificationIsSent = in_array($notificationStatus, ['accepted', 'delivered'], true);
                         $stopGoogleMapsUrl = 'https://www.google.com/maps/search/?'.http_build_query([
                             'api' => 1,
                             'query' => $googleMapsLocation,
                         ], '', '&', PHP_QUERY_RFC3986);
                     @endphp
-                    <article class="ordered-stop shared-ordered-stop" data-stop-id="{{ $stop->id }}">
+                    <article id="stop-{{ $stop->id }}" @class(['ordered-stop shared-ordered-stop', 'is-delivery-complete' => $stop->delivery_status !== null]) data-stop-id="{{ $stop->id }}">
                         <span class="stop-number">{{ $stop->optimized_order }}</span>
                         <div class="stop-copy">
                             <strong>{{ $stop->address }}</strong>
-                            <small>{{ $stop->formatted_address }}</small>
+                            @if ($smsEnabled && $stop->phone)
+                                <small class="stop-phone">{{ preg_replace('/^(?:30)?(69\d)(\d{7})$/', '$1-$2', $stop->phone) }}</small>
+                            @endif
                             <small class="leg">
                                 {{ round($stop->leg_distance_meters / 1000, 1) }} km ·
                                 {{ max(1, round($stop->leg_duration_seconds / 60)) }} min
                             </small>
+                            @if ($stop->delivery_status)
+                                <small class="stop-delivery-status">{{ $stop->delivery_status === 'delivered' ? 'Παραδόθηκε' : 'Δεν παραδόθηκε' }}</small>
+                            @endif
                             <a
                                 href="{{ $stopGoogleMapsUrl }}"
                                 target="_blank"
@@ -98,14 +96,17 @@
                                     method="post"
                                     action="{{ route('route-plans.shared.stops.notifications.store', [$plan->share_token, $stop]) }}"
                                     class="shared-notify-form"
-                                    onsubmit="return confirm('Να σταλεί SMS για αυτή τη στάση;')"
+                                    data-sms-notify
                                 >
                                     @csrf
-                                    <button type="submit" class="{{ $notificationIsActive ? 'is-sent' : '' }}">
-                                        {{ in_array($notificationStatus, ['queued', 'sending', 'retrying'], true) ? 'Σε αναμονή' : ($notificationIsActive ? 'Επανάληψη SMS' : 'Ειδοποίηση SMS') }}
+                                    <button type="submit" data-sms-stop-id="{{ $stop->id }}" class="{{ $notificationIsPending ? 'is-pending' : ($notificationIsSent ? 'is-sent' : '') }}">
+                                        {{ $notificationIsPending ? 'Σε αναμονή' : ($notificationIsSent ? 'Στάλθηκε' : 'Ειδοποίηση SMS') }}
                                     </button>
                                 </form>
                             @endif
+                            <button type="button" class="share-stop stop-delivery-button"
+                                data-delivery-action="{{ route('route-plans.shared.stops.delivery.update', [$plan->share_token, $stop]) }}"
+                                aria-haspopup="dialog">Παράδοση</button>
                         </div>
                     </article>
                 @endforeach
@@ -125,36 +126,39 @@
             </div>
         </section>
     </div>
+    <dialog id="stop-delivery-dialog" class="stop-dialog" aria-labelledby="stop-delivery-title">
+        <form method="post">
+            @csrf
+            @method('PATCH')
+            <h2 id="stop-delivery-title">Κατάσταση παράδοσης</h2>
+            <div class="sms-arrival-options">
+                <button class="button" name="delivery_status" value="delivered">Παραδόθηκε</button>
+                <button class="button" name="delivery_status" value="not_delivered">Δεν παραδόθηκε</button>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" class="dialog-cancel">Ακύρωση</button>
+            </div>
+        </form>
+    </dialog>
+    @if ($smsEnabled && \App\Support\SmsMessage::arrivalEnabled())
+        <x-sms-arrival-dialog />
+    @endif
 @endsection
 
 @push('scripts')
     <script>
-        const sharedToast = document.querySelector('.shared-toast');
-
-        if (sharedToast) {
-            window.setTimeout(() => sharedToast.classList.add('is-hiding'), 3500);
-            window.setTimeout(() => sharedToast.remove(), 3900);
-        }
+        const deliveryDialog = document.querySelector('#stop-delivery-dialog');
+        document.querySelectorAll('[data-delivery-action]').forEach((button) => {
+            button.addEventListener('click', () => {
+                deliveryDialog.querySelector('form').action = button.dataset.deliveryAction;
+                deliveryDialog.showModal();
+            });
+        });
+        deliveryDialog.querySelector('.dialog-cancel').addEventListener('click', () => deliveryDialog.close());
 
         document.querySelector('#share-dromos-route').addEventListener('click', async (event) => {
             const button = event.currentTarget;
             const originalLabel = button.textContent;
-
-            if (navigator.share) {
-                try {
-                    await navigator.share({
-                        title: 'Διαδρομή Dromos',
-                        text: 'Δείτε την υπολογισμένη διαδρομή στο Dromos.',
-                        url: button.dataset.url,
-                    });
-
-                    return;
-                } catch (error) {
-                    if (error.name === 'AbortError') {
-                        return;
-                    }
-                }
-            }
 
             await navigator.clipboard.writeText(button.dataset.url);
             button.textContent = 'Ο σύνδεσμος αντιγράφηκε!';

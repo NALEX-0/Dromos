@@ -26,8 +26,9 @@
 <body class="{{ collect([
     auth()->user()?->isAdmin() ? 'admin-session' : null,
     request()->routeIs('route-plans.index') ? 'route-history-page' : null,
-    request()->routeIs('route-plans.create', 'optimized-route-plans.create', 'ordered-route-plans.create') ? 'route-create-page' : null,
+    request()->routeIs('route-plans.create', 'optimized-route-plans.create', 'ordered-route-plans.create', 'route-plans.show') ? 'route-create-page' : null,
 ])->filter()->implode(' ') }}">
+    <x-feedback-toast />
     @php
         $activeSection = request()->routeIs('admin.*')
             ? 'admin'

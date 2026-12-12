@@ -133,6 +133,41 @@ body {
   overscroll-behavior-y: none;
 }
 
+.app-toast {
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top));
+    left: 50%;
+    z-index: 1000;
+    width: max-content;
+    min-width: min(420px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    margin: 0;
+    background: #e5f4dd;
+    color: var(--forest);
+    overflow-wrap: anywhere;
+    padding: 16px 22px;
+    border: 1px solid rgba(31, 92, 67, .18);
+    border-radius: 11px;
+    box-shadow: 0 12px 34px rgba(17, 49, 36, .18);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    transform: translateX(-50%);
+    transition: opacity .35s ease, transform .35s ease;
+}
+
+.app-toast.is-error {
+    border-color: rgba(164, 56, 45, .25);
+    background: #fff1ef;
+    color: var(--danger);
+}
+
+.app-toast.is-hiding {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+}
+
 .route-create-page {
   max-width: 100%;
   overflow-x: clip;
@@ -859,5 +894,180 @@ input:focus {
 
   .micro {
     display: none;
+  }
+}
+.admin-sms-message {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+}
+
+.admin-sms-message label {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.admin-sms-message small {
+  color: var(--muted);
+}
+
+.admin-sms-message .sms-arrival-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.sms-arrival-toggle input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--forest);
+}
+
+.admin-sms-message small code {
+  color: #1558a6;
+  font-weight: 700;
+}
+
+.admin-sms-message textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.admin-sms-message button {
+  justify-self: start;
+}
+
+.delivery-chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(4px, 2vw, 16px);
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.delivery-chart-day {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 22px 0 4px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.delivery-chart-track {
+  display: grid;
+  align-items: end;
+  width: min(100%, 68px);
+  height: 200px;
+}
+
+.delivery-chart-group {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(2px, .5vw, 5px);
+  height: 100%;
+}
+
+.delivery-chart-group > span {
+  position: relative;
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+}
+
+.delivery-chart-value {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  transform: translateX(-50%);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.delivery-chart-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.delivery-chart-counts i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+}
+
+.delivery-chart-delivered { background: var(--forest); }
+.delivery-chart-notDelivered { background: var(--danger); }
+.delivery-chart-unmarked { background: #89938e; }
+
+@media (forced-colors: none) {
+  .admin-sms-message textarea:focus {
+    outline: 2px solid var(--forest);
+    outline-offset: 1px;
+  }
+}
+
+.sms-template-field {
+  position: relative;
+}
+
+.sms-template-field textarea {
+  display: block;
+}
+
+.sms-template-highlight {
+  display: none;
+}
+
+@media (forced-colors: none) {
+  .sms-template-field.is-highlighted textarea {
+    position: relative;
+    background: transparent;
+    color: transparent;
+    caret-color: var(--ink);
+  }
+
+  .sms-template-field.is-highlighted .sms-template-highlight {
+    display: block;
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    padding: 12px;
+    font: inherit;
+    background: white;
+    border-radius: 10px;
+    color: var(--ink);
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .sms-template-highlight span {
+    color: #1558a6;
   }
 }

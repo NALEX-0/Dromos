@@ -91,7 +91,7 @@ docker compose up -d --build
 
 The application waits for MySQL, applies the `dro_` table prefix, and runs database migrations. Open [http://localhost:4000](http://localhost:4000) and sign in with an existing account.
 
-The Docker SMS worker is commented out while SMS is disabled. To restore SMS later, set `SMS_FEATURE_ENABLED=true` in `.env.docker`, uncomment the `worker` service in `compose.yaml`, and rebuild the containers.
+To develop SMS in Docker, set `SMS_FEATURE_ENABLED=true` and `SMS_DRIVER=fake` in `.env.docker`, then run `docker compose --env-file .env.docker --profile sms up -d --build`. The worker is not started without the `sms` profile.
 
 Useful Docker commands:
 
