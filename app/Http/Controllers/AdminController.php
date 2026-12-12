@@ -52,6 +52,7 @@ class AdminController extends Controller
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
             'mode' => ['nullable', 'in:optimized,ordered'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
         $routes = RoutePlan::query()
@@ -65,6 +66,12 @@ class AdminController extends Controller
                 });
             })
             ->when($filters['mode'] ?? null, fn ($query, $mode) => $query->where('route_mode', $mode))
+            ->when($filters['date'] ?? null, function ($query, $date) {
+                $day = \Illuminate\Support\Carbon::parse($date, 'Europe/Athens')->startOfDay();
+
+                $query->where('updated_at', '>=', $day->copy()->utc())
+                    ->where('updated_at', '<', $day->copy()->addDay()->utc());
+            })
             ->latest('updated_at')
             ->paginate(15)
             ->withQueryString();
@@ -77,10 +84,17 @@ class AdminController extends Controller
         $filters = $request->validate([
             'status' => ['nullable', 'in:queued,sending,retrying,accepted,delivered,failed'],
             'q' => ['nullable', 'string', 'max:120'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
         $notifications = StopNotification::query()
             ->with(['user', 'stop.routePlan'])
+            ->when($filters['date'] ?? null, function ($query, $date) {
+                $day = \Illuminate\Support\Carbon::parse($date, 'Europe/Athens')->startOfDay();
+
+                $query->where('created_at', '>=', $day->copy()->utc())
+                    ->where('created_at', '<', $day->copy()->addDay()->utc());
+            })
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['q'] ?? null, function ($query, $search) {
                 $digits = preg_replace('/\D+/', '', $search);
@@ -119,12 +133,22 @@ class AdminController extends Controller
             ->withQueryString();
 
         $todayQuery = (clone $baseQuery)->whereDate('requested_at', today());
+        $monthStart = now('Europe/Athens')->startOfMonth();
+        $monthlyCalls = ApiRequestLog::query()
+            ->whereIn('service', ['routes', 'geocoding'])
+            ->where('cache_hit', false)
+            ->where('requested_at', '>=', $monthStart->copy()->utc())
+            ->where('requested_at', '<', $monthStart->copy()->addMonth()->utc())
+            ->selectRaw('service, COUNT(*) AS total')
+            ->groupBy('service')
+            ->pluck('total', 'service');
 
         return view('admin.api-usage', [
             'logs' => $logs,
-            'requestsToday' => (clone $todayQuery)->where('cache_hit', false)->count(),
+            'monthLabel' => $monthStart->locale('el')->translatedFormat('F Y'),
+            'routesThisMonth' => $monthlyCalls->get('routes', 0),
+            'geocodingThisMonth' => $monthlyCalls->get('geocoding', 0),
             'failuresToday' => (clone $todayQuery)->where('status', 'failed')->count(),
-            'averageMsToday' => (int) round((clone $todayQuery)->where('cache_hit', false)->avg('duration_ms') ?? 0),
             'cacheHitsToday' => (clone $todayQuery)->where('cache_hit', true)->count(),
         ]);
     }

@@ -29,13 +29,6 @@
             @endif
         </div>
 
-        <div class="admin-stats admin-stats-google">
-            <article><span>Google κλήσεις σήμερα</span><strong>{{ $googleCallsToday }}</strong></article>
-            {{-- <article><span>Μέσος χρόνος</span><strong>{{ $googleAverageMsToday }} ms</strong></article> --}}
-            <article><span>Αποτυχίες σήμερα</span><strong>{{ $googleFailuresToday }}</strong></article>
-            <article><span>Cache hits σήμερα</span><strong>{{ $geocodeCacheHitsToday }}</strong></article>
-        </div>
-
         @if ($smsEnabled)
         <section class="admin-panel">
             <div class="admin-panel-heading">

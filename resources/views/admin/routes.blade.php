@@ -23,6 +23,10 @@
                     <option value="ordered" @selected(request('mode') === 'ordered')>Σειριακές</option>
                 </select>
             </label>
+            <label>
+                <span>Ημερομηνία ενημέρωσης</span>
+                <input type="date" name="date" value="{{ request('date') }}">
+            </label>
             <button type="submit">Φιλτράρισμα</button>
         </form>
 
@@ -36,7 +40,7 @@
                             <td>{{ $routePlan->user?->email ?: 'Χωρίς χρήστη' }}</td>
                             <td>{{ $routePlan->route_mode === 'ordered' ? 'Σειριακή' : 'Βελτιστοποιημένη' }}</td>
                             <td>{{ $routePlan->stops_count }}</td>
-                            <td>{{ $routePlan->updated_at->format('d/m/Y H:i') }}</td>
+                            <td>{{ $routePlan->updated_at->copy()->setTimezone('Europe/Athens')->format('d/m/Y H:i') }}</td>
                             <td><a href="{{ route('route-plans.show', $routePlan) }}">Άνοιγμα</a></td>
                         </tr>
                     @empty

@@ -14,8 +14,8 @@
         </header>
 
         <div class="admin-stats admin-stats-google">
-            <article><span>Κλήσεις σήμερα</span><strong>{{ $requestsToday }}</strong></article>
-            <article><span>Μέσος χρόνος</span><strong>{{ $averageMsToday }} ms</strong></article>
+            <article><span>Κλήσεις Routes · {{ $monthLabel }}</span><strong>{{ $routesThisMonth }}</strong></article>
+            <article><span>Κλήσεις Geocoding · {{ $monthLabel }}</span><strong>{{ $geocodingThisMonth }}</strong></article>
             <article><span>Αποτυχίες</span><strong>{{ $failuresToday }}</strong></article>
             <article><span>Cache hits</span><strong>{{ $cacheHitsToday }}</strong></article>
         </div>
