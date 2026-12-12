@@ -64,7 +64,8 @@
                     @php
                         $googleMapsLocation = $stop->formatted_address ?: $stop->address;
                         $notificationStatus = $smsEnabled ? $stop->latestNotification?->status : null;
-                        $notificationIsActive = $smsEnabled && in_array($notificationStatus, ['queued', 'sending', 'retrying', 'accepted', 'delivered'], true);
+                        $notificationIsPending = in_array($notificationStatus, ['queued', 'sending', 'retrying'], true);
+                        $notificationIsSent = in_array($notificationStatus, ['accepted', 'delivered'], true);
                         $stopGoogleMapsUrl = 'https://www.google.com/maps/search/?'.http_build_query([
                             'api' => 1,
                             'query' => $googleMapsLocation,
@@ -74,7 +75,9 @@
                         <span class="stop-number">{{ $stop->optimized_order }}</span>
                         <div class="stop-copy">
                             <strong>{{ $stop->address }}</strong>
-                            <small>{{ $stop->formatted_address }}</small>
+                            @if ($smsEnabled && $stop->phone)
+                                <small class="stop-phone">{{ preg_replace('/^(?:30)?(69\d)(\d{7})$/', '$1-$2', $stop->phone) }}</small>
+                            @endif
                             <small class="leg">
                                 {{ round($stop->leg_distance_meters / 1000, 1) }} km ·
                                 {{ max(1, round($stop->leg_duration_seconds / 60)) }} min
@@ -90,11 +93,11 @@
                                     method="post"
                                     action="{{ route('route-plans.shared.stops.notifications.store', [$plan->share_token, $stop]) }}"
                                     class="shared-notify-form"
-                                    onsubmit="return confirm('Να σταλεί SMS για αυτή τη στάση;')"
+                                    data-sms-notify
                                 >
                                     @csrf
-                                    <button type="submit" class="{{ $notificationIsActive ? 'is-sent' : '' }}">
-                                        {{ in_array($notificationStatus, ['queued', 'sending', 'retrying'], true) ? 'Σε αναμονή' : ($notificationIsActive ? 'Επανάληψη SMS' : 'Ειδοποίηση SMS') }}
+                                    <button type="submit" data-sms-stop-id="{{ $stop->id }}" class="{{ $notificationIsPending ? 'is-pending' : ($notificationIsSent ? 'is-sent' : '') }}">
+                                        {{ $notificationIsPending ? 'Σε αναμονή' : ($notificationIsSent ? 'Στάλθηκε' : 'Ειδοποίηση SMS') }}
                                     </button>
                                 </form>
                             @endif
@@ -117,6 +120,9 @@
             </div>
         </section>
     </div>
+    @if ($smsEnabled && \App\Support\SmsMessage::arrivalEnabled())
+        <x-sms-arrival-dialog />
+    @endif
 @endsection
 
 @push('scripts')

@@ -14,6 +14,7 @@
                 <a href="{{ route('admin.routes') }}">Όλες οι διαδρομές</a>
                 @if ($smsEnabled)
                     <a href="{{ route('admin.sms') }}">Αρχείο SMS</a>
+                    <a href="{{ route('admin.sms.message.edit') }}">Μήνυμα SMS</a>
                 @endif
                 <a href="{{ route('admin.api-usage') }}">Google API</a>
             </nav>

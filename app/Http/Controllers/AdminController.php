@@ -6,6 +6,7 @@ use App\Models\ApiRequestLog;
 use App\Models\RoutePlan;
 use App\Models\StopNotification;
 use App\Models\User;
+use App\Support\SmsMessage;
 use Illuminate\Http\Request;
 
 class AdminController extends Controller
@@ -113,6 +114,25 @@ class AdminController extends Controller
             ->withQueryString();
 
         return view('admin.sms', compact('notifications'));
+    }
+
+    public function editSmsMessage()
+    {
+        return view('admin.sms-message', [
+            'smsMessage' => SmsMessage::template(),
+            'smsMessageMaxLength' => SmsMessage::MAX_LENGTH,
+        ]);
+    }
+
+    public function updateSmsMessage(Request $request)
+    {
+        $data = $request->validate([
+            'message' => ['required', 'string', 'max:'.SmsMessage::MAX_LENGTH],
+        ]);
+
+        SmsMessage::save($data['message']);
+
+        return back()->with('status', 'Το μήνυμα SMS ενημερώθηκε.');
     }
 
     public function apiUsage(Request $request)

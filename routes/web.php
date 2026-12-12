@@ -56,6 +56,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/routes', [AdminController::class, 'routes'])->name('routes');
         if (config('services.sms.enabled')) {
             Route::get('/sms', [AdminController::class, 'sms'])->name('sms');
+            Route::get('/sms/message', [AdminController::class, 'editSmsMessage'])->name('sms.message.edit');
+            Route::patch('/sms/message', [AdminController::class, 'updateSmsMessage'])->name('sms.message.update');
         }
         Route::get('/api-usage', [AdminController::class, 'apiUsage'])->name('api-usage');
     });

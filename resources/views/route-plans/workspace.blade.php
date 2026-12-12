@@ -244,7 +244,8 @@
                             @php
                                 $googleMapsLocation = $stop->formatted_address ?: $stop->address;
                                 $notificationStatus = $smsEnabled ? $stop->latestNotification?->status : null;
-                                $notificationIsActive = $smsEnabled && in_array($notificationStatus, ['queued', 'sending', 'retrying', 'accepted', 'delivered'], true);
+                                $notificationIsPending = in_array($notificationStatus, ['queued', 'sending', 'retrying'], true);
+                                $notificationIsSent = in_array($notificationStatus, ['accepted', 'delivered'], true);
                                 $stopGoogleMapsUrl = 'https://www.google.com/maps/search/?'.http_build_query([
                                     'api' => 1,
                                     'query' => $googleMapsLocation,
@@ -257,25 +258,15 @@
 
                                 <div class="stop-copy">
                                     <strong>{{ $stop->address }}</strong>
-                                    <small>{{ $stop->formatted_address }}</small>
                                     @if ($smsEnabled && $stop->phone)
-                                        <small class="stop-phone">{{ $stop->phone }}</small>
+                                        <small class="stop-phone">{{ preg_replace('/^(?:30)?(69\d)(\d{7})$/', '$1-$2', $stop->phone) }}</small>
                                     @endif
                                     <small class="leg">
                                         {{ round($stop->leg_distance_meters / 1000, 1) }} km ·
                                         {{ max(1, round($stop->leg_duration_seconds / 60)) }} min
                                     </small>
                                     <span class="stop-actions">
-                                        <button type="button" class="edit-stop" data-address="{{ $stop->address }}" data-phone="{{ $smsEnabled ? $stop->phone : '' }}" data-action="{{ route('route-plans.stops.update', [$plan, $stop]) }}">Επεξεργασία</button>
-                                        <button type="button" class="delete-stop" data-action="{{ route('route-plans.stops.destroy', [$plan, $stop]) }}">Διαγραφή</button>
-                                        @if ($smsEnabled && $stop->phone)
-                                            <button
-                                                type="button"
-                                                class="notify-stop {{ $notificationIsActive ? 'is-sent' : '' }}"
-                                                data-action="{{ route('route-plans.stops.notifications.store', [$plan, $stop]) }}"
-                                                data-phone="{{ $stop->phone }}"
-                                            >{{ in_array($notificationStatus, ['queued', 'sending', 'retrying'], true) ? 'Σε αναμονή' : ($notificationIsActive ? 'Επανάληψη SMS' : 'Ειδοποίηση') }}</button>
-                                        @endif
+                                        <button type="button" class="edit-stop" data-address="{{ $stop->address }}" data-phone="{{ $smsEnabled ? $stop->phone : '' }}" data-action="{{ route('route-plans.stops.update', [$plan, $stop]) }}" data-delete-action="{{ route('route-plans.stops.destroy', [$plan, $stop]) }}">Επεξεργασία</button>
                                         <a
                                             href="{{ $stopGoogleMapsUrl }}"
                                             target="_blank"
@@ -283,6 +274,15 @@
                                             class="share-stop"
                                             aria-label="Άνοιγμα της στάσης {{ $stop->optimized_order }} στο Google Maps"
                                         >Άνοιγμα</a>
+                                        @if ($smsEnabled && $stop->phone)
+                                            <button
+                                                type="button"
+                                                class="notify-stop {{ $notificationIsPending ? 'is-pending' : ($notificationIsSent ? 'is-sent' : '') }}"
+                                                data-sms-stop-id="{{ $stop->id }}"
+                                                data-action="{{ route('route-plans.stops.notifications.store', [$plan, $stop]) }}"
+                                                data-phone="{{ $stop->phone }}"
+                                            >{{ $notificationIsPending ? 'Σε αναμονή' : ($notificationIsSent ? 'Στάλθηκε' : 'Ειδοποίηση SMS') }}</button>
+                                        @endif
                                     </span>
                                 </div>
 
@@ -344,6 +344,7 @@
                             <input id="edit-stop-phone" name="phone" placeholder="6912345678" inputmode="tel">
                         @endif
                         <div class="dialog-actions">
+                            <button type="button" class="dialog-delete" id="delete-stop-button">Διαγραφή</button>
                             <button type="button" class="dialog-cancel">Ακύρωση</button>
                             <button class="button">Αποθήκευση</button>
                         </div>
@@ -355,7 +356,7 @@
                     @method('DELETE')
                 </form>
                 @if ($smsEnabled)
-                    <form method="post" id="notify-stop-form" hidden>
+                    <form method="post" id="notify-stop-form" data-sms-notify hidden>
                         @csrf
                     </form>
                 @endif
@@ -403,6 +404,9 @@
             <button type="button" class="remove" aria-label="Αφαίρεση στάσης">×</button>
         </div>
     </template>
+    @if ($plan && $smsEnabled && \App\Support\SmsMessage::arrivalEnabled())
+        <x-sms-arrival-dialog />
+    @endif
 @endsection
 
 @push('scripts')
@@ -509,6 +513,11 @@
             const editStopAddress = document.querySelector('#edit-stop-address');
             const editStopPhone = document.querySelector('#edit-stop-phone');
             const deleteStopForm = document.querySelector('#delete-stop-form');
+            document.querySelector('#delete-stop-button').addEventListener('click', () => {
+                if (confirm('Να διαγραφεί αυτή η στάση;')) {
+                    deleteStopForm.submit();
+                }
+            });
             const notifyStopForm = document.querySelector('#notify-stop-form');
             const routeOptionsForm = document.querySelector('#route-options-form');
             const avoidTollsToggle = routeOptionsForm.querySelector('[name="avoid_tolls"][type="checkbox"]');
@@ -611,24 +620,16 @@
 
                 if (event.target.matches('.edit-stop')) {
                     editStopForm.action = event.target.dataset.action;
+                    deleteStopForm.action = event.target.dataset.deleteAction;
                     editStopAddress.value = event.target.dataset.address;
                     if (editStopPhone) editStopPhone.value = event.target.dataset.phone;
                     editStopDialog.showModal();
                     editStopAddress.focus();
                 }
 
-                if (event.target.matches('.delete-stop') && confirm('Να διαγραφεί αυτή η στάση;')) {
-                    deleteStopForm.action = event.target.dataset.action;
-                    deleteStopForm.submit();
-                }
-
                 if (event.target.matches('.notify-stop')) {
-                    const phone = event.target.dataset.phone;
-
-                    if (confirm(`Να σταλεί SMS στο ${phone};`)) {
-                        notifyStopForm.action = event.target.dataset.action;
-                        notifyStopForm.submit();
-                    }
+                    notifyStopForm.action = event.target.dataset.action;
+                    notifyStopForm.requestSubmit();
                 }
             });
 

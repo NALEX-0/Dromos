@@ -17,6 +17,7 @@ use App\Models\RoutePlan;
 use App\Models\Stop;
 use App\Services\GoogleMapsRouteUrlBuilder;
 use App\Support\GreekMobilePhone;
+use App\Support\SmsMessage;
 use Illuminate\Http\Request;
 use Throwable;
 
@@ -101,6 +102,10 @@ class RoutePlanController extends Controller
     public function show(RoutePlan $routePlan, GoogleMapsRouteUrlBuilder $urlBuilder)
     {
         $this->authorize('view', $routePlan);
+        if (request()->boolean('sms_status')) {
+            return $this->smsStatuses($routePlan);
+        }
+
         $routePlan->ensureShareToken();
         $routePlan->load(['stops' => fn ($q) => $q->with('latestNotification')->orderBy('optimized_order')]);
 
@@ -119,6 +124,10 @@ class RoutePlanController extends Controller
             ->where('share_token', $shareToken)
             ->where('status', 'ready')
             ->firstOrFail();
+        if (request()->boolean('sms_status')) {
+            return $this->smsStatuses($routePlan);
+        }
+
         $routePlan->load(['stops' => fn ($query) => $query->with('latestNotification')->orderBy('optimized_order')]);
 
         return view('route-plans.shared', [
@@ -126,6 +135,16 @@ class RoutePlanController extends Controller
             'browserKey' => config('services.google.browser_key'),
             'shareUrl' => route('route-plans.shared', $routePlan->share_token),
         ]);
+    }
+
+    private function smsStatuses(RoutePlan $routePlan)
+    {
+        abort_unless(config('services.sms.enabled'), 404);
+
+        $statuses = $routePlan->stops()->where('type', 'visit')->with('latestNotification')->get()
+            ->pluck('latestNotification.status', 'id');
+
+        return response()->json($statuses)->header('Cache-Control', 'no-store');
     }
 
     public function reorder(Request $request, RoutePlan $routePlan, ReorderRoutePlan $action)
@@ -246,8 +265,10 @@ class RoutePlanController extends Controller
             return back()->withErrors(['notification' => 'Προσθέστε πρώτα τηλέφωνο σε αυτή τη στάση.']);
         }
 
+        $minutes = $this->notificationArrivalMinutes(request());
+
         try {
-            $notification = $action->execute($stop, request()->user());
+            $notification = $action->execute($stop, request()->user(), $minutes);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -275,8 +296,10 @@ class RoutePlanController extends Controller
             return back()->withErrors(['notification' => 'Δεν υπάρχει τηλέφωνο για αυτή τη στάση.']);
         }
 
+        $minutes = $this->notificationArrivalMinutes(request());
+
         try {
-            $notification = $action->execute($stop, $routePlan->user);
+            $notification = $action->execute($stop, $routePlan->user, $minutes);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -288,6 +311,19 @@ class RoutePlanController extends Controller
         }
 
         return back()->with('status', 'Η ειδοποίηση SMS μπήκε στην ουρά αποστολής.');
+    }
+
+    private function notificationArrivalMinutes(Request $request): ?int
+    {
+        if (! SmsMessage::arrivalEnabled()) {
+            return null;
+        }
+
+        $data = $request->validate([
+            'arrival_minutes' => ['required', 'integer', \Illuminate\Validation\Rule::in(SmsMessage::ARRIVAL_OPTIONS)],
+        ], ['arrival_minutes.*' => 'Επιλέξτε 15, 30 ή 45 λεπτά.']);
+
+        return (int) $data['arrival_minutes'];
     }
 
     private function enabledColoredRoutes(): array

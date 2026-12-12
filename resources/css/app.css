@@ -896,3 +896,108 @@ input:focus {
     display: none;
   }
 }
+.admin-sms-message {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+}
+
+.admin-sms-message label {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.admin-sms-message small {
+  color: var(--muted);
+}
+
+.admin-sms-message .sms-arrival-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.sms-arrival-toggle input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--forest);
+}
+
+.admin-sms-message small code {
+  color: #1558a6;
+  font-weight: 700;
+}
+
+.admin-sms-message textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.admin-sms-message button {
+  justify-self: start;
+}
+
+@media (forced-colors: none) {
+  .admin-sms-message textarea:focus {
+    outline: 2px solid var(--forest);
+    outline-offset: 1px;
+  }
+}
+
+.sms-template-field {
+  position: relative;
+}
+
+.sms-template-field textarea {
+  display: block;
+}
+
+.sms-template-highlight {
+  display: none;
+}
+
+@media (forced-colors: none) {
+  .sms-template-field.is-highlighted textarea {
+    position: relative;
+    background: transparent;
+    color: transparent;
+    caret-color: var(--ink);
+  }
+
+  .sms-template-field.is-highlighted .sms-template-highlight {
+    display: block;
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    padding: 12px;
+    font: inherit;
+    background: white;
+    border-radius: 10px;
+    color: var(--ink);
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .sms-template-highlight span {
+    color: #1558a6;
+  }
+}

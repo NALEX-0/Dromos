@@ -10,7 +10,10 @@
                 <h1>Αρχείο SMS</h1>
                 <p>Κατάσταση και τεχνικές πληροφορίες των ειδοποιήσεων.</p>
             </div>
-            <a class="admin-back" href="{{ route('admin.dashboard') }}">← Πίνακας διαχείρισης</a>
+            <nav class="admin-tabs" aria-label="Ενότητες SMS">
+                <a href="{{ route('admin.sms.message.edit') }}">Μήνυμα SMS</a>
+                <a href="{{ route('admin.dashboard') }}">← Πίνακας διαχείρισης</a>
+            </nav>
         </header>
 
         <form method="get" class="history-filters">

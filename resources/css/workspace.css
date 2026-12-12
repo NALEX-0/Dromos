@@ -54,13 +54,25 @@
 .shared-route .shared-ordered-stop {
     grid-template-columns: 31px minmax(0, 1fr);
     gap: 12px;
+    padding-inline: 8px;
 }
 
-.shared-route .share-stop {
+.shared-route .stop-copy strong,
+.shared-route .fixed-origin strong {
+    font-size: 15px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.shared-route .stop-copy small {
+    font-size: 12px;
+}
+
+.shared-route .share-stop,
+.stop-actions .share-stop {
     display: inline-flex;
     align-items: center;
     width: fit-content;
-    margin-top: 7px;
     padding: 5px 9px;
     border-radius: 7px;
     background: #edf3e9;
@@ -71,12 +83,17 @@
     text-decoration: none;
 }
 
+.shared-route .share-stop {
+    margin-top: 7px;
+}
+
 .shared-notify-form {
     display: inline-flex;
     margin: 7px 0 0 5px;
 }
 
-.shared-notify-form button {
+.shared-notify-form button,
+.stop-actions .notify-stop {
     padding: 5px 9px;
     border: 1px solid rgba(31, 92, 67, .2);
     border-radius: 7px;
@@ -87,9 +104,26 @@
     cursor: pointer;
 }
 
-.shared-notify-form button.is-sent {
+.shared-notify-form button.is-pending,
+.stop-actions .notify-stop.is-pending {
+    border-color: #d7a636;
+    background: #f4cc60;
+    color: #332400;
+}
+
+.shared-notify-form button.is-sent,
+.stop-actions .notify-stop.is-sent {
     border-color: var(--danger);
     background: var(--danger);
+}
+
+.shared-route .share-stop,
+.shared-route .shared-notify-form button {
+    box-sizing: border-box;
+    min-height: 36px;
+    max-width: 100%;
+    padding: 6px 10px;
+    font-size: 12px;
 }
 
 @media (min-width: 901px) {
@@ -678,18 +712,24 @@
     font-weight: 700;
 }
 
-.stop-actions .notify-stop {
-    color: var(--forest);
-    padding: 2px 7px;
-    border: 1px solid rgba(31, 92, 67, .2);
-    border-radius: 6px;
-    background: #edf3e9;
+.dialog-actions .dialog-delete {
+    margin-inline-end: auto;
+    border: 0;
+    border-radius: 9px;
+    padding: 8px;
+    background: #d81600;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
 }
 
-.stop-actions .notify-stop.is-sent {
-    border-color: rgba(164, 56, 45, .3);
-    background: rgba(164, 56, 45, .1);
-    color: var(--danger);
+.dialog-actions .dialog-delete:hover {
+    background: #a31b0c;
+}
+
+.stop-actions {
+    align-items: center;
+    flex-wrap: wrap;
 }
 
 .route-title-form {
@@ -1370,4 +1410,13 @@
         max-width: 100%;
         overflow-x: auto;
     }
+}
+.sms-arrival-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sms-arrival-options button {
+    flex: 1 0 auto;
 }
