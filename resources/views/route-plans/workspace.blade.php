@@ -196,9 +196,9 @@
                 <div class="share-route">
                     <div class="share-route-links" style="--segment-count: {{ min(count($googleMapsLinks), 3) }}">
                         @foreach ($googleMapsLinks as $googleMapsLink)
-                            <a href="{{ $googleMapsLink }}" target="_blank" rel="noopener" class="google-maps-link">
-                                {{ count($googleMapsLinks) === 1 ? 'Άνοιγμα στο Google Maps' : 'Άνοιγμα τμήματος '.$loop->iteration }}
-                            </a>
+                            <button type="button" class="google-maps-link" data-copy-google-maps="{{ $googleMapsLink }}">
+                                {{ count($googleMapsLinks) === 1 ? 'Αντιγραφή συνδέσμου Google Maps' : 'Αντιγραφή τμήματος '.$loop->iteration }}
+                            </button>
                         @endforeach
                         <button type="button" id="share-dromos-route" data-url="{{ $shareUrl }}">
                             Κοινοποίηση διαδρομής Dromos
@@ -545,25 +545,26 @@
                 const button = event.currentTarget;
                 const originalLabel = button.textContent;
 
-                if (navigator.share) {
-                    try {
-                        await navigator.share({
-                            title: 'Διαδρομή Dromos',
-                            text: 'Δείτε την υπολογισμένη διαδρομή στο Dromos.',
-                            url: button.dataset.url,
-                        });
-
-                        return;
-                    } catch (error) {
-                        if (error.name === 'AbortError') {
-                            return;
-                        }
-                    }
-                }
-
                 await navigator.clipboard.writeText(button.dataset.url);
                 button.textContent = 'Ο σύνδεσμος αντιγράφηκε!';
                 setTimeout(() => button.textContent = originalLabel, 1800);
+            });
+
+            document.querySelectorAll('[data-copy-google-maps]').forEach((button) => {
+                const originalLabel = button.textContent.trim();
+                let resetLabel;
+
+                button.addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(button.dataset.copyGoogleMaps);
+                        button.textContent = 'Ο σύνδεσμος αντιγράφηκε!';
+                    } catch {
+                        button.textContent = 'Αποτυχία αντιγραφής';
+                    }
+
+                    clearTimeout(resetLabel);
+                    resetLabel = setTimeout(() => button.textContent = originalLabel, 1800);
+                });
             });
 
             document.querySelector('#open-add-stop').addEventListener('click', () => {
