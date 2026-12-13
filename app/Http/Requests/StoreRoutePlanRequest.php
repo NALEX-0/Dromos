@@ -51,7 +51,7 @@ class StoreRoutePlanRequest extends FormRequest
             'start.city' => ['nullable', 'string', 'max:100'],
             'start.region' => ['nullable', 'string', 'max:100'],
             'stops' => ['required', 'array', 'min:2', 'max:25'],
-            'stops.*.address' => ['required', 'string', 'max:255'],
+            'stops.*.address' => ['bail', 'required', 'string', 'max:255', 'distinct:ignore_case'],
             'stops.*.phone' => ['nullable', 'regex:/^3069\d{8}$/'],
             'stops.*.postal_code' => ['nullable', 'string', 'max:10'],
             'stops.*.city' => ['nullable', 'string', 'max:100'],
@@ -67,6 +67,7 @@ class StoreRoutePlanRequest extends FormRequest
             'stops.min' => 'Προσθέστε τουλάχιστον δύο στάσεις για τη βελτιστοποίηση της διαδρομής.',
             'stops.max' => 'Μπορείτε να προσθέσετε έως 25 στάσεις.',
             'stops.*.address.required' => 'Η διεύθυνση κάθε στάσης είναι υποχρεωτική.',
+            'stops.*.address.distinct' => 'Η ίδια διεύθυνση έχει καταχωριστεί πάνω από μία φορά. Αφαιρέστε τη διπλή στάση.',
             'stops.*.phone.regex' => 'Το τηλέφωνο πρέπει να είναι έγκυρος ελληνικός αριθμός κινητού.',
         ];
     }
