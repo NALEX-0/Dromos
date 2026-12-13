@@ -106,7 +106,9 @@
                             @endif
                             <button type="button" class="share-stop stop-delivery-button"
                                 data-delivery-action="{{ route('route-plans.shared.stops.delivery.update', [$plan->share_token, $stop]) }}"
-                                aria-haspopup="dialog">Παράδοση</button>
+                                aria-haspopup="dialog">
+                                {{ $stop->delivery_status ? 'Παράδοση' : 'Παράδοση' }}
+                            </button>
                         </div>
                     </article>
                 @endforeach
